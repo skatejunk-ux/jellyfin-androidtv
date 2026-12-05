@@ -699,4 +699,22 @@
     <string name="truehd">TrueHD</string>
     <string name="eac3_atmos">DD+ Atmos</string>
     <string name="truehd_atmos">TrueHD Atmos</string>
+    <string name="subtitle_search">Search subtitles…</string>
+    <string name="subtitle_search_language">Subtitle language</string>
+    <string name="subtitle_search_other_language">Other language…</string>
+    <string name="subtitle_search_searching">Searching subtitles…</string>
+    <string name="subtitle_search_downloading">Downloading subtitle…</string>
+    <string name="subtitle_search_results">Subtitles – %1$s (%2$d)</string>
+    <string name="subtitle_search_none">No subtitles found (%1$s)</string>
+    <string name="subtitle_search_failed">Subtitle search failed. Is a subtitle provider plugin installed on the server?</string>
+    <string name="subtitle_search_download_failed">Downloading the subtitle failed</string>
+    <string name="subtitle_search_done">Subtitle downloaded</string>
+    <string name="subtitle_search_saved_not_found">Subtitle saved, but the server has not picked it up yet. Try again in a moment.</string>
+    <string name="server_admin">Server</string>
+    <string name="server_scan_libraries">Scan all libraries</string>
+    <string name="server_scan_libraries_started">Library scan started</string>
+    <string name="server_restart">Restart server</string>
+    <string name="server_restart_confirm">Restart the Jellyfin server? Playback on all devices will stop.</string>
+    <string name="server_restart_started">Server is restarting</string>
+    <string name="server_action_failed">Action failed</string>
 </resources>

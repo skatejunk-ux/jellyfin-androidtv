@@ -371,7 +371,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
     }
 
     // central place to update mCurrentPosition
-    private void refreshCurrentPosition() {
+    void refreshCurrentPosition() {
         long newPos = -1;
 
         if (isLiveTv && mCurrentProgramStart != null) {

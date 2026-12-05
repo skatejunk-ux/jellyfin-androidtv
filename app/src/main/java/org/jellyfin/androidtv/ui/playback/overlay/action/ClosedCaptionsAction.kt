@@ -9,6 +9,8 @@ import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.ui.playback.PlaybackController
 import org.jellyfin.androidtv.ui.playback.overlay.CustomPlaybackTransportControlGlue
 import org.jellyfin.androidtv.ui.playback.overlay.VideoPlayerAdapter
+import org.jellyfin.androidtv.ui.playback.canSearchRemoteSubtitles
+import org.jellyfin.androidtv.ui.playback.searchRemoteSubtitles
 import org.jellyfin.androidtv.ui.playback.setSubtitleIndex
 import org.jellyfin.sdk.model.api.MediaStreamType
 import timber.log.Timber
@@ -53,17 +55,33 @@ class ClosedCaptionsAction(
 				}
 
 				setGroupCheckable(0, true, false)
+
+				if (playbackController.canSearchRemoteSubtitles()) {
+					add(1, SEARCH_ITEM_ID, order++, context.getString(R.string.subtitle_search))
+				}
 			}
+			var searching = false
 			setOnDismissListener {
-				videoPlayerAdapter.leanbackOverlayFragment.setFading(true)
+				if (!searching) videoPlayerAdapter.leanbackOverlayFragment.setFading(true)
 				popup = null
 			}
 			setOnMenuItemClickListener { item ->
-				playbackController.setSubtitleIndex(item.itemId)
+				if (item.itemId == SEARCH_ITEM_ID) {
+					searching = true
+					playbackController.searchRemoteSubtitles(playbackController.fragment.requireContext()) {
+						videoPlayerAdapter.leanbackOverlayFragment.setFading(true)
+					}
+				} else {
+					playbackController.setSubtitleIndex(item.itemId)
+				}
 				true
 			}
 		}
 		popup?.show()
+	}
+
+	private companion object {
+		const val SEARCH_ITEM_ID = -2
 	}
 
 	fun removePopup() {

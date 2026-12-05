@@ -699,4 +699,22 @@
     <string name="tv_provider_enabled_description">Toon Jellyfin-kanalen en -aanbevelingen op het startscherm van Android TV</string>
     <string name="tv_provider_enabled">Integreren met Android TV-startscherm</string>
     <string name="lbl_3d">3D</string>
+    <string name="subtitle_search">Ondertitels zoeken…</string>
+    <string name="subtitle_search_language">Taal van de ondertitel</string>
+    <string name="subtitle_search_other_language">Andere taal…</string>
+    <string name="subtitle_search_searching">Ondertitels zoeken…</string>
+    <string name="subtitle_search_downloading">Ondertitel downloaden…</string>
+    <string name="subtitle_search_results">Ondertitels – %1$s (%2$d)</string>
+    <string name="subtitle_search_none">Geen ondertitels gevonden (%1$s)</string>
+    <string name="subtitle_search_failed">Zoeken mislukt. Staat er een ondertitelplugin (zoals OpenSubtitles) op de server?</string>
+    <string name="subtitle_search_download_failed">Downloaden van de ondertitel mislukt</string>
+    <string name="subtitle_search_done">Ondertitel gedownload</string>
+    <string name="subtitle_search_saved_not_found">Ondertitel opgeslagen, maar de server heeft hem nog niet verwerkt. Probeer het zo nog eens.</string>
+    <string name="server_admin">Server</string>
+    <string name="server_scan_libraries">Alle bibliotheken scannen</string>
+    <string name="server_scan_libraries_started">Scan van bibliotheken gestart</string>
+    <string name="server_restart">Server herstarten</string>
+    <string name="server_restart_confirm">De Jellyfin-server herstarten? Afspelen stopt dan op alle apparaten.</string>
+    <string name="server_restart_started">Server wordt herstart</string>
+    <string name="server_action_failed">Actie mislukt</string>
 </resources>
