@@ -254,22 +254,7 @@ private fun PlaybackController.download(
 	fragment.lifecycleScope.launch {
 		val newStream = runCatching {
 			withContext(Dispatchers.IO) {
-				val before = api.subtitleStreams(itemId, mediaSourceId)
-				val knownPaths = before.mapNotNull { it.path }.toSet()
-				val knownIndexes = before.map { it.index }.toSet()
-
-				api.subtitleApi.downloadRemoteSubtitles(itemId, requireNotNull(subtitle.id))
-
-				// The server saves the file and queues a metadata refresh, wait for the new stream to show up
-				var found: MediaStream? = null
-				repeat(30) {
-					if (found != null) return@repeat
-					delay(1_000)
-					val after = api.subtitleStreams(itemId, mediaSourceId)
-					found = after.firstOrNull { it.isExternal && it.path != null && it.path !in knownPaths }
-						?: after.firstOrNull { it.index !in knownIndexes }
-				}
-				found
+				api.downloadRemoteSubtitleAndAwait(itemId, mediaSourceId, requireNotNull(subtitle.id))
 			}
 		}
 		progress.dismiss()
@@ -300,6 +285,91 @@ private fun PlaybackController.restartWithSubtitle(index: Int) {
 	stop()
 	burningSubs = false
 	play(position, index)
+}
+
+/**
+ * Download a remote subtitle on the server and wait until the new stream shows up.
+ * Returns the new stream, or null when the server has not picked it up in time.
+ */
+private suspend fun ApiClient.downloadRemoteSubtitleAndAwait(
+	itemId: UUID,
+	mediaSourceId: String?,
+	subtitleId: String,
+): MediaStream? {
+	val before = subtitleStreams(itemId, mediaSourceId)
+	val knownPaths = before.mapNotNull { it.path }.toSet()
+	val knownIndexes = before.map { it.index }.toSet()
+
+	subtitleApi.downloadRemoteSubtitles(itemId, subtitleId)
+
+	// The server saves the file and queues a metadata refresh, wait for the new stream to show up
+	var found: MediaStream? = null
+	repeat(30) {
+		if (found != null) return@repeat
+		delay(1_000)
+		val after = subtitleStreams(itemId, mediaSourceId)
+		found = after.firstOrNull { it.isExternal && it.path != null && it.path !in knownPaths }
+			?: after.firstOrNull { it.index !in knownIndexes }
+	}
+	return found
+}
+
+// Items already checked for automatic subtitle download in this app session, so a restart does not search again
+private val autoSubtitleCheckedItems = mutableSetOf<UUID>()
+private val wantedSubtitleLanguages = listOf("nld" to setOf("nld", "dut", "nl"), "eng" to setOf("eng", "en"))
+
+/**
+ * Called when a video starts. If the item has no Dutch or English subtitle, search for one
+ * (Dutch first, then English), download the best match and switch playback to it.
+ */
+fun PlaybackController.autoDownloadMissingSubtitles() {
+	if (!canSearchRemoteSubtitles()) return
+	val itemId = currentlyPlayingItem?.id ?: return
+	if (!autoSubtitleCheckedItems.add(itemId)) return
+
+	val mediaSourceId = currentMediaSource?.id
+	val streams = currentMediaSource?.mediaStreams.orEmpty().filter { it.type == MediaStreamType.SUBTITLE }
+	val hasWanted = streams.any { stream ->
+		val language = stream.language?.lowercase() ?: return@any false
+		wantedSubtitleLanguages.any { (_, codes) -> language in codes }
+	}
+	if (hasWanted) return
+
+	val api by fragment.inject<ApiClient>()
+	val startIndex = subtitleStreamIndex
+
+	fragment.lifecycleScope.launch {
+		for ((code, _) in wantedSubtitleLanguages) {
+			val best = runCatching {
+				withContext(Dispatchers.IO) { api.subtitleApi.searchRemoteSubtitles(itemId, code).content }
+			}.onFailure {
+				Timber.e(it, "Automatic subtitle search failed for %s", code)
+			}.getOrNull()
+				?.filter { it.id != null }
+				?.maxWithOrNull(
+					compareBy<RemoteSubtitleInfo> { it.isHashMatch == true }.thenBy { it.downloadCount ?: 0 },
+				)
+			if (best == null) {
+				Timber.i("No automatic subtitle found for %s", code)
+				continue
+			}
+
+			val stream = runCatching {
+				withContext(Dispatchers.IO) {
+					api.downloadRemoteSubtitleAndAwait(itemId, mediaSourceId, requireNotNull(best.id))
+				}
+			}.onFailure {
+				Timber.e(it, "Automatic subtitle download failed for %s", code)
+			}.getOrNull() ?: continue
+
+			// Only switch when the item is still playing and the user did not pick another subtitle meanwhile
+			if (currentlyPlayingItem?.id != itemId || subtitleStreamIndex != startIndex) return@launch
+			Timber.i("Automatically downloaded %s subtitle as stream %d, restarting playback with it", code, stream.index)
+			Toast.makeText(fragment.requireContext(), R.string.subtitle_search_done, Toast.LENGTH_SHORT).show()
+			restartWithSubtitle(stream.index)
+			return@launch
+		}
+	}
 }
 
 /**

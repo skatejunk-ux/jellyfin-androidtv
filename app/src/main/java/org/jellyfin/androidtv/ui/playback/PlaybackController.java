@@ -675,6 +675,9 @@ public class PlaybackController implements PlaybackControllerNotifiable {
         Timber.i("default audio index set to %s remote default %s", mDefaultAudioIndex, response.getMediaSource().getDefaultAudioStreamIndex());
         Timber.i("default sub index set to %s remote default %s", mCurrentOptions.getSubtitleStreamIndex(), response.getMediaSource().getDefaultSubtitleStreamIndex());
 
+        // Without a Dutch or English subtitle, download one from the server in the background
+        RemoteSubtitleSearchKt.autoDownloadMissingSubtitles(this);
+
         Long mbPos = position * 10000;
 
         // set refresh rate
