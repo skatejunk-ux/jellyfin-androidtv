@@ -2,6 +2,11 @@ package org.jellyfin.androidtv.ui.playback
 
 import android.app.AlertDialog
 import android.content.Context
+import android.graphics.Typeface
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.RelativeSizeSpan
+import android.text.style.StyleSpan
 import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
@@ -19,6 +24,7 @@ import org.jellyfin.sdk.model.api.MediaStreamType
 import org.jellyfin.sdk.model.api.RemoteSubtitleInfo
 import org.koin.android.ext.android.inject
 import timber.log.Timber
+import java.text.NumberFormat
 import java.util.Locale
 import java.util.UUID
 
@@ -76,9 +82,10 @@ fun PlaybackController.searchRemoteSubtitles(context: Context, onFinished: () ->
 		}
 
 		val preferred = listOfNotNull(
+			findLanguage("nl"),
+			findLanguage("en"),
 			findLanguage(userRepository.currentUser.value?.configuration?.subtitleLanguagePreference),
 			findLanguage(Locale.getDefault().language),
-			findLanguage("eng"),
 		).distinctBy { it.code }
 			.ifEmpty { listOf(SubtitleLanguage(Locale.getDefault().isO3Language, Locale.getDefault().displayLanguage)) }
 
@@ -122,17 +129,67 @@ private fun progressDialog(context: Context, message: Int) = AlertDialog.Builder
 	.setCancelable(false)
 	.show()
 
-private fun RemoteSubtitleInfo.label(): String {
-	val flags = buildList {
-		if (isHashMatch == true) add("✓")
-		format?.let { add(it.uppercase()) }
-		providerName?.let { add(it) }
-		downloadCount?.let { add("↓$it") }
-		if (hearingImpaired == true) add("SDH")
-		if (forced == true) add("forced")
-		if (machineTranslated == true || aiTranslated == true) add("MT")
+private val releaseSources = listOf(
+	Regex("""(?i)\b(bd|br)?remux\b""") to "BluRay Remux",
+	Regex("""(?i)\b(blu-?ray|bdrip|brrip|bd)\b""") to "BluRay",
+	Regex("""(?i)\bweb-?dl\b""") to "WEB-DL",
+	Regex("""(?i)\bweb-?rip\b""") to "WEBRip",
+	Regex("""(?i)\bhdtv\b""") to "HDTV",
+	Regex("""(?i)\bhdrip\b""") to "HDRip",
+	Regex("""(?i)\b(dvdrip|dvd)\b""") to "DVD",
+	Regex("""(?i)\bweb\b""") to "WEB",
+)
+
+private val streamingServices = mapOf(
+	"AMZN" to "Amazon", "NF" to "Netflix", "DSNP" to "Disney+", "ATVP" to "Apple TV+",
+	"HMAX" to "Max", "MAX" to "Max", "HULU" to "Hulu", "PCOK" to "Peacock", "PMTP" to "Paramount+",
+	"SKST" to "SkyShowtime", "VDL" to "Videoland",
+)
+
+/**
+ * Turn a scene release name like "Some.Movie.2023.1080p.AMZN.WEB-DL.DDP5.1.H.264-GROUP.srt"
+ * into something readable like "WEB-DL · 1080p · Amazon · GROUP".
+ */
+private fun prettyReleaseName(raw: String): String {
+	val name = raw.trim().replace(Regex("""(?i)\.(srt|ass|ssa|sub|vtt|smi|zip)$"""), "")
+	val words = name.replace(Regex("""[._]+"""), " ")
+	val tokens = words.split(' ', '-', '[', ']', '(', ')').filter { it.isNotBlank() }
+
+	val parts = buildList {
+		Regex("""(?i)\bS(\d{1,2})E(\d{1,3})\b""").find(words)?.let { add("S${it.groupValues[1].padStart(2, '0')}E${it.groupValues[2].padStart(2, '0')}") }
+		releaseSources.firstOrNull { (regex, _) -> regex.containsMatchIn(words) }?.let { add(it.second) }
+		Regex("""(?i)\b(2160p|1080p|720p|576p|480p|4k|uhd)\b""").find(words)?.let {
+			add(when (it.value.lowercase()) { "4k", "uhd" -> "2160p"; else -> it.value.lowercase() })
+		}
+		tokens.firstNotNullOfOrNull { streamingServices[it.uppercase()].takeIf { _ -> it == it.uppercase() } }?.let { add(it) }
+		Regex("""-([A-Za-z0-9]{2,})(\[[^\]]*])?$""").find(name)?.groupValues?.get(1)
+			?.takeUnless { it.equals("dl", true) || it.equals("rip", true) }
+			?.let { add(it) }
 	}
-	return "${name ?: id}\n${flags.joinToString(" · ")}"
+
+	if (parts.size >= 2) return parts.joinToString(" · ")
+
+	// Not a recognisable release name, show it cleaned up instead
+	val cleaned = words.replace(Regex("""\s+"""), " ").trim()
+	return if (cleaned.length > 70) cleaned.take(67).trimEnd() + "…" else cleaned
+}
+
+private fun RemoteSubtitleInfo.label(context: Context): CharSequence {
+	val title = prettyReleaseName(name ?: id.orEmpty())
+	val details = buildList {
+		if (isHashMatch == true) add(context.getString(R.string.subtitle_search_hash_match))
+		format?.let { add(it.uppercase()) }
+		downloadCount?.let { add(context.getString(R.string.subtitle_search_downloads, NumberFormat.getIntegerInstance().format(it))) }
+		if (hearingImpaired == true) add(context.getString(R.string.subtitle_search_hearing_impaired))
+		if (forced == true) add(context.getString(R.string.subtitle_search_forced))
+		if (machineTranslated == true || aiTranslated == true) add(context.getString(R.string.subtitle_search_machine_translated))
+		providerName?.let { add(it) }
+	}.joinToString(" · ")
+
+	return SpannableStringBuilder()
+		.append(title, StyleSpan(Typeface.BOLD), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+		.append('\n')
+		.append(details, RelativeSizeSpan(0.8f), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
 }
 
 private fun PlaybackController.search(
@@ -168,7 +225,7 @@ private fun PlaybackController.search(
 		var picked = false
 		AlertDialog.Builder(context)
 			.setTitle(context.getString(R.string.subtitle_search_results, language.name, results.size))
-			.setItems(results.map { it.label() }.toTypedArray()) { _, which ->
+			.setItems(results.map { it.label(context) }.toTypedArray()) { _, which ->
 				picked = true
 				download(context, api, itemId, mediaSourceId, results[which], onFinished)
 			}
@@ -244,3 +301,59 @@ private fun PlaybackController.restartWithSubtitle(index: Int) {
 	burningSubs = false
 	play(position, index)
 }
+
+/**
+ * External subtitle files of the current item that can be deleted from the server.
+ */
+fun PlaybackController.deletableSubtitles(): List<MediaStream> =
+	if (!canSearchRemoteSubtitles()) emptyList()
+	else currentMediaSource?.mediaStreams.orEmpty()
+		.filter { it.type == MediaStreamType.SUBTITLE && it.isExternal && it.path != null }
+
+/**
+ * Let the user pick an external subtitle file and delete it from the server.
+ */
+fun PlaybackController.deleteSubtitle(context: Context, onFinished: () -> Unit = {}) {
+	val api by fragment.inject<ApiClient>()
+	val itemId = currentlyPlayingItem?.id ?: return onFinished()
+	val streams = deletableSubtitles()
+	if (streams.isEmpty()) {
+		Toast.makeText(context, R.string.subtitle_delete_none, Toast.LENGTH_LONG).show()
+		return onFinished()
+	}
+
+	var picked = false
+	AlertDialog.Builder(context)
+		.setTitle(R.string.subtitle_delete)
+		.setItems(streams.map { it.displayTitle ?: it.path!!.fileName() }.toTypedArray()) { _, which ->
+			picked = true
+			val stream = streams[which]
+			var confirmed = false
+			AlertDialog.Builder(context)
+				.setMessage(context.getString(R.string.subtitle_delete_confirm, stream.path!!.fileName()))
+				.setNegativeButton(R.string.lbl_no, null)
+				.setPositiveButton(R.string.lbl_yes) { _, _ ->
+					confirmed = true
+					fragment.lifecycleScope.launch {
+						runCatching {
+							withContext(Dispatchers.IO) { api.subtitleApi.deleteSubtitle(itemId, stream.index) }
+						}.onSuccess {
+							Toast.makeText(context, R.string.subtitle_delete_done, Toast.LENGTH_SHORT).show()
+							// Restart so the subtitle list is fetched again; keep the current subtitle unless it was deleted
+							val current = subtitleStreamIndex
+							restartWithSubtitle(if (current == stream.index) -1 else current)
+						}.onFailure {
+							Timber.e(it, "Failed to delete subtitle")
+							Toast.makeText(context, R.string.subtitle_delete_failed, Toast.LENGTH_LONG).show()
+						}
+						onFinished()
+					}
+				}
+				.setOnDismissListener { if (!confirmed) onFinished() }
+				.show()
+		}
+		.setOnDismissListener { if (!picked) onFinished() }
+		.show()
+}
+
+private fun String.fileName() = substringAfterLast('/').substringAfterLast('\\')

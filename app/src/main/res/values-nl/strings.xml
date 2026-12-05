@@ -717,4 +717,14 @@
     <string name="server_restart_confirm">De Jellyfin-server herstarten? Afspelen stopt dan op alle apparaten.</string>
     <string name="server_restart_started">Server wordt herstart</string>
     <string name="server_action_failed">Actie mislukt</string>
+    <string name="subtitle_delete">Ondertitel verwijderen…</string>
+    <string name="subtitle_delete_none">Er zijn geen gedownloade of losse ondertitelbestanden om te verwijderen</string>
+    <string name="subtitle_delete_confirm">%1$s van de server verwijderen?</string>
+    <string name="subtitle_delete_done">Ondertitel verwijderd</string>
+    <string name="subtitle_delete_failed">Verwijderen van de ondertitel mislukt</string>
+    <string name="subtitle_search_hash_match">✓ Past precies bij je bestand</string>
+    <string name="subtitle_search_downloads">%1$s downloads</string>
+    <string name="subtitle_search_hearing_impaired">Slechthorenden</string>
+    <string name="subtitle_search_forced">Geforceerd</string>
+    <string name="subtitle_search_machine_translated">Machinevertaald</string>
 </resources>

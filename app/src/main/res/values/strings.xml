@@ -717,4 +717,14 @@
     <string name="server_restart_confirm">Restart the Jellyfin server? Playback on all devices will stop.</string>
     <string name="server_restart_started">Server is restarting</string>
     <string name="server_action_failed">Action failed</string>
+    <string name="subtitle_delete">Delete subtitle…</string>
+    <string name="subtitle_delete_none">There are no downloaded or external subtitle files to delete</string>
+    <string name="subtitle_delete_confirm">Delete %1$s from the server?</string>
+    <string name="subtitle_delete_done">Subtitle deleted</string>
+    <string name="subtitle_delete_failed">Deleting the subtitle failed</string>
+    <string name="subtitle_search_hash_match">✓ Exact match for your file</string>
+    <string name="subtitle_search_downloads">%1$s downloads</string>
+    <string name="subtitle_search_hearing_impaired">Hearing impaired</string>
+    <string name="subtitle_search_forced">Forced</string>
+    <string name="subtitle_search_machine_translated">Machine translated</string>
 </resources>

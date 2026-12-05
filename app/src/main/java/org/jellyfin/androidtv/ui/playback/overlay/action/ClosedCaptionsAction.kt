@@ -10,6 +10,8 @@ import org.jellyfin.androidtv.ui.playback.PlaybackController
 import org.jellyfin.androidtv.ui.playback.overlay.CustomPlaybackTransportControlGlue
 import org.jellyfin.androidtv.ui.playback.overlay.VideoPlayerAdapter
 import org.jellyfin.androidtv.ui.playback.canSearchRemoteSubtitles
+import org.jellyfin.androidtv.ui.playback.deletableSubtitles
+import org.jellyfin.androidtv.ui.playback.deleteSubtitle
 import org.jellyfin.androidtv.ui.playback.searchRemoteSubtitles
 import org.jellyfin.androidtv.ui.playback.setSubtitleIndex
 import org.jellyfin.sdk.model.api.MediaStreamType
@@ -59,6 +61,10 @@ class ClosedCaptionsAction(
 				if (playbackController.canSearchRemoteSubtitles()) {
 					add(1, SEARCH_ITEM_ID, order++, context.getString(R.string.subtitle_search))
 				}
+
+				if (playbackController.deletableSubtitles().isNotEmpty()) {
+					add(1, DELETE_ITEM_ID, order++, context.getString(R.string.subtitle_delete))
+				}
 			}
 			var searching = false
 			setOnDismissListener {
@@ -69,6 +75,11 @@ class ClosedCaptionsAction(
 				if (item.itemId == SEARCH_ITEM_ID) {
 					searching = true
 					playbackController.searchRemoteSubtitles(playbackController.fragment.requireContext()) {
+						videoPlayerAdapter.leanbackOverlayFragment.setFading(true)
+					}
+				} else if (item.itemId == DELETE_ITEM_ID) {
+					searching = true
+					playbackController.deleteSubtitle(playbackController.fragment.requireContext()) {
 						videoPlayerAdapter.leanbackOverlayFragment.setFading(true)
 					}
 				} else {
@@ -82,6 +93,7 @@ class ClosedCaptionsAction(
 
 	private companion object {
 		const val SEARCH_ITEM_ID = -2
+		const val DELETE_ITEM_ID = -3
 	}
 
 	fun removePopup() {
