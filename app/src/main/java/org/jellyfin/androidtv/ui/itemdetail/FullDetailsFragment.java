@@ -74,6 +74,7 @@ import org.jellyfin.androidtv.util.KeyProcessor;
 import org.jellyfin.androidtv.util.MarkdownRenderer;
 import org.jellyfin.androidtv.util.PlaybackHelper;
 import org.jellyfin.androidtv.util.TimeUtils;
+import org.jellyfin.androidtv.util.TorrentsApp;
 import org.jellyfin.androidtv.util.Utils;
 import org.jellyfin.androidtv.util.apiclient.BaseItemUtils;
 import org.jellyfin.androidtv.util.apiclient.Response;
@@ -1062,8 +1063,21 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
 
         }
 
+        // Torrents app (nl.thuis.qbittorrenttv): find/download this title or missing episodes
+        BaseItemKind kind = mBaseItem.getType();
+        if (mProgramInfo == null && (kind == BaseItemKind.MOVIE || kind == BaseItemKind.SERIES
+                || kind == BaseItemKind.SEASON || kind == BaseItemKind.EPISODE)
+                && TorrentsApp.isInstalled(requireContext())) {
+            mDetailsOverviewRow.addAction(TextUnderButton.create(requireContext(), R.drawable.ic_torrents, buttonSize, 0, getString(R.string.lbl_torrents), new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    FullDetailsFragmentHelperKt.openInTorrents(FullDetailsFragment.this, mBaseItem);
+                }
+            }));
+        }
+
         //Now, create a more button to show if needed
-        moreButton = TextUnderButton.create(requireContext(), R.drawable.ic_more, buttonSize, 0, getString(R.string.lbl_other_options), new View.OnClickListener() {
+        moreButton =TextUnderButton.create(requireContext(), R.drawable.ic_more, buttonSize, 0, getString(R.string.lbl_other_options), new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 FullDetailsFragmentHelperKt.showDetailsMenu(FullDetailsFragment.this, v, mBaseItem);

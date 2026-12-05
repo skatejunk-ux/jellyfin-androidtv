@@ -7,8 +7,11 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +25,15 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.Fragment
@@ -29,10 +41,15 @@ import androidx.fragment.compose.AndroidFragment
 import androidx.fragment.compose.content
 import androidx.leanback.app.RowsSupportFragment
 import androidx.lifecycle.Lifecycle
+import org.jellyfin.androidtv.R
+import org.jellyfin.androidtv.ui.base.Icon
+import org.jellyfin.androidtv.ui.base.Text
+import org.jellyfin.androidtv.ui.base.button.Button
 import org.jellyfin.androidtv.ui.search.composable.SearchTextInput
 import org.jellyfin.androidtv.ui.search.composable.SearchVoiceInput
 import org.jellyfin.androidtv.ui.shared.toolbar.MainToolbar
 import org.jellyfin.androidtv.ui.shared.toolbar.MainToolbarActiveButton
+import org.jellyfin.androidtv.util.TorrentsApp
 import org.jellyfin.androidtv.util.speech.rememberSpeechRecognizerAvailability
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
@@ -54,6 +71,10 @@ class SearchFragment : Fragment() {
 		val textInputFocusRequester = remember { FocusRequester() }
 		val resultFocusRequester = remember { FocusRequester() }
 		val speechRecognizerAvailability = rememberSpeechRecognizerAvailability()
+		val context = LocalContext.current
+		val torrentsInstalled = remember { TorrentsApp.isInstalled(context) }
+		val torrentsFocusRequester = remember { FocusRequester() }
+		val showTorrentsButton = torrentsInstalled && query.text.isNotBlank()
 
 		LaunchedEffect(Unit) {
 			val extraQuery = arguments?.getString(EXTRA_QUERY)
@@ -105,8 +126,31 @@ class SearchFragment : Fragment() {
 					},
 					modifier = Modifier
 						.weight(1f)
-						.focusRequester(textInputFocusRequester),
+						.focusRequester(textInputFocusRequester)
+						// The text field keeps D-pad right for its cursor, so the Torrents button could never be reached
+						.onPreviewKeyEvent { event ->
+							if (showTorrentsButton && event.type == KeyEventType.KeyDown && event.key == Key.DirectionRight) {
+								torrentsFocusRequester.requestFocus()
+								true
+							} else false
+						},
 				)
+
+				// Not in the library? Search the same text in the Torrents app.
+				if (showTorrentsButton) {
+					Button(
+						onClick = { TorrentsApp.openSearch(context, query.text) },
+						modifier = Modifier.focusRequester(torrentsFocusRequester),
+					) {
+						Icon(
+							imageVector = ImageVector.vectorResource(R.drawable.ic_torrents),
+							contentDescription = null,
+							modifier = Modifier.size(20.dp),
+						)
+						Spacer(Modifier.width(8.dp))
+						Text(stringResource(R.string.lbl_search_in_torrents))
+					}
+				}
 			}
 
 			// The leanback code has its own awful focus handling that doesn't work properly with Compose view inteop to workaround this

@@ -727,4 +727,9 @@
     <string name="subtitle_search_hearing_impaired">Hearing impaired</string>
     <string name="subtitle_search_forced">Forced</string>
     <string name="subtitle_search_machine_translated">Machine translated</string>
+    <!-- Torrents app (qBittorrent remote) -->
+    <string name="lbl_torrents">Torrents</string>
+    <string name="lbl_search_in_torrents">Search in Torrents</string>
+    <string name="lbl_torrent_downloads">Downloads (Torrents)</string>
+    <string name="torrents_not_installed">The Torrents app is not installed</string>
 </resources>

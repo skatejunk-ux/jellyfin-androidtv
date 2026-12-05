@@ -29,6 +29,9 @@
         android:required="false" />
 
     <queries>
+        <!-- "Torrents" app (qBittorrent remote), opened from the details page and search -->
+        <package android:name="nl.thuis.qbittorrenttv" />
+
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data

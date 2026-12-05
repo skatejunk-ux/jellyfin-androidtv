@@ -14,6 +14,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
@@ -39,6 +40,7 @@ import org.jellyfin.androidtv.ui.navigation.Destinations
 import org.jellyfin.androidtv.ui.navigation.NavigationRepository
 import org.jellyfin.androidtv.ui.playback.MediaManager
 import org.jellyfin.androidtv.ui.settings.compat.SettingsViewModel
+import org.jellyfin.androidtv.util.TorrentsApp
 import org.jellyfin.androidtv.util.apiclient.getUrl
 import org.jellyfin.androidtv.util.apiclient.primaryImage
 import org.jellyfin.sdk.api.client.ApiClient
@@ -156,6 +158,20 @@ private fun MainToolbar(
 		},
 		end = {
 			ToolbarButtons {
+				// Downloads in the Torrents app (qBittorrent remote), only when that app is installed
+				val context = LocalContext.current
+				val torrentsInstalled = remember { TorrentsApp.isInstalled(context) }
+				if (torrentsInstalled) {
+					IconButton(
+						onClick = { TorrentsApp.openDownloads(context) },
+					) {
+						Icon(
+							imageVector = ImageVector.vectorResource(R.drawable.ic_torrents),
+							contentDescription = stringResource(R.string.lbl_torrent_downloads),
+						)
+					}
+				}
+
 				IconButton(
 					onClick = { settingsViewModel.show() },
 				) {

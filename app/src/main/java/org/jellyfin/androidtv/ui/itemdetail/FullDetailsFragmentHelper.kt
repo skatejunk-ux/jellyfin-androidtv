@@ -15,6 +15,7 @@ import org.jellyfin.androidtv.data.repository.ItemRepository
 import org.jellyfin.androidtv.ui.navigation.Destinations
 import org.jellyfin.androidtv.ui.navigation.NavigationRepository
 import org.jellyfin.androidtv.util.TimeUtils
+import org.jellyfin.androidtv.util.TorrentsApp
 import org.jellyfin.androidtv.util.apiclient.getSeriesOverview
 import org.jellyfin.androidtv.util.popupMenu
 import org.jellyfin.androidtv.util.sdk.TrailerUtils.getExternalTrailerIntent
@@ -394,5 +395,18 @@ fun FullDetailsFragment.getLiveTvChannel(
 		}.onSuccess { channel ->
 			callback(channel)
 		}
+	}
+}
+
+/** "Torrents" button: open the title in the Torrents app; seasons and episodes open their series. */
+fun FullDetailsFragment.openInTorrents(item: BaseItemDto) {
+	val context = requireContext()
+	val seriesId = item.seriesId
+	if ((item.type == BaseItemKind.SEASON || item.type == BaseItemKind.EPISODE) && seriesId != null) {
+		getItem(seriesId) { series ->
+			TorrentsApp.openItem(context, series ?: item, item.seriesName)
+		}
+	} else {
+		TorrentsApp.openItem(context, item)
 	}
 }
